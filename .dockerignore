@@ -1,0 +1,11 @@
+# Keep Docker build contexts small and reproducible.
+.git
+.gitignore
+.idea
+.vscode
+**/target
+**/*.iml
+README.md
+docker-compose.yml
+grafana
+prometheus

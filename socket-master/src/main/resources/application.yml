@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: socket-master
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+master:
+  # Overridden per container: master-1 / master-2.
+  id: ${MASTER_ID:master-1}
+  # Where interested WebSocket services are called. %s is the wsId registered by
+  # the service (Docker network alias, e.g. ws-1).
+  forward-url-template: ${MASTER_FORWARD_URL_TEMPLATE:http://%s:8080/receive-update}
+  election:
+    interval-ms: ${MASTER_ELECTION_INTERVAL_MS:2000}
+    ttl-seconds: ${MASTER_LOCK_TTL_SECONDS:5}
+    initial-delay-ms: ${MASTER_ELECTION_INITIAL_DELAY_MS:2000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    org.apache.kafka: WARN

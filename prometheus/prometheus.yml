@@ -1,0 +1,44 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    lab: kafka-websocket-fanout-lab
+
+scrape_configs:
+  # Traffic source. Exposes messages_produced_total.
+  - job_name: producer
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - producer:8080
+        labels:
+          component: producer
+
+  # Both masters are scraped. Only the active one increments
+  # messages_forwarded_total; master_is_leader shows who owns the lock.
+  - job_name: socket-master
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - socket-master-1:8080
+          - socket-master-2:8080
+        labels:
+          component: socket-master
+
+  # Ten simulated WebSocket gateways. messages_received_total is tagged by wsId.
+  - job_name: websocket
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - websocket-1:8080
+          - websocket-2:8080
+          - websocket-3:8080
+          - websocket-4:8080
+          - websocket-5:8080
+          - websocket-6:8080
+          - websocket-7:8080
+          - websocket-8:8080
+          - websocket-9:8080
+          - websocket-10:8080
+        labels:
+          component: websocket

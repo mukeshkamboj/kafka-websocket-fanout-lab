@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.example.fanout</groupId>
+        <artifactId>kafka-websocket-fanout-lab</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>common</artifactId>
+    <name>common</name>
+    <description>Shared DTOs and constants for the Kafka WebSocket fan-out lab services.</description>
+
+    <!--
+      Intentionally dependency free. The DTOs are plain Java records so that this
+      module can be consumed by producers, masters and WebSocket services without
+      dragging any framework into the shared contract.
+    -->
+</project>

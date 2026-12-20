@@ -1,0 +1,347 @@
+name: kafka-websocket-fanout-lab
+
+# ---------------------------------------------------------------------------
+# Reusable fragments
+# ---------------------------------------------------------------------------
+x-spring-healthcheck: &spring-healthcheck
+  test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health >/dev/null 2>&1"]
+  interval: 10s
+  timeout: 5s
+  retries: 15
+  start_period: 60s
+
+x-websocket-build: &websocket-build
+  context: .
+  dockerfile: websocket-service/Dockerfile
+
+x-websocket-dependencies: &websocket-dependencies
+  socket-master-1:
+    condition: service_healthy
+  socket-master-2:
+    condition: service_healthy
+
+x-websocket-common: &websocket-common
+  build: *websocket-build
+  depends_on: *websocket-dependencies
+  healthcheck: *spring-healthcheck
+
+services:
+  # -------------------------------------------------------------------------
+  # Infrastructure
+  # -------------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: fanout-kafka
+    ports:
+      # Host clients connect to localhost:9092; inside the network Kafka is
+      # advertised as kafka:9092 (two listeners, one advertised address each).
+      - "9092:19092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:19092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    networks:
+      - fanout-net
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: fanout-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - fanout-net
+
+  # -------------------------------------------------------------------------
+  # Traffic producer
+  # -------------------------------------------------------------------------
+  producer:
+    build:
+      context: .
+      dockerfile: producer/Dockerfile
+    container_name: fanout-producer
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      PRODUCER_RATE_MS: "20"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      websocket-1:
+        condition: service_healthy
+      websocket-2:
+        condition: service_healthy
+      websocket-3:
+        condition: service_healthy
+      websocket-4:
+        condition: service_healthy
+      websocket-5:
+        condition: service_healthy
+      websocket-6:
+        condition: service_healthy
+      websocket-7:
+        condition: service_healthy
+      websocket-8:
+        condition: service_healthy
+      websocket-9:
+        condition: service_healthy
+      websocket-10:
+        condition: service_healthy
+    healthcheck: *spring-healthcheck
+    networks:
+      - fanout-net
+
+  # -------------------------------------------------------------------------
+  # Socket masters: one active, one hot standby
+  # -------------------------------------------------------------------------
+  socket-master-1:
+    build:
+      context: .
+      dockerfile: socket-master/Dockerfile
+    container_name: fanout-socket-master-1
+    environment:
+      MASTER_ID: master-1
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *spring-healthcheck
+    networks:
+      - fanout-net
+
+  socket-master-2:
+    build:
+      context: .
+      dockerfile: socket-master/Dockerfile
+    container_name: fanout-socket-master-2
+    environment:
+      MASTER_ID: master-2
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *spring-healthcheck
+    networks:
+      - fanout-net
+
+  # -------------------------------------------------------------------------
+  # Simulated WebSocket gateways.
+  # Service names are websocket-N (used by Prometheus); the Docker network
+  # alias ws-N is the wsId the master uses when forwarding HTTP calls.
+  # -------------------------------------------------------------------------
+  websocket-1:
+    <<: *websocket-common
+    container_name: fanout-websocket-1
+    environment:
+      WS_ID: ws-1
+      USER_RANGE: "1-100"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-1
+
+  websocket-2:
+    <<: *websocket-common
+    container_name: fanout-websocket-2
+    environment:
+      WS_ID: ws-2
+      USER_RANGE: "101-200"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-2
+
+  websocket-3:
+    <<: *websocket-common
+    container_name: fanout-websocket-3
+    environment:
+      WS_ID: ws-3
+      USER_RANGE: "201-300"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-3
+
+  websocket-4:
+    <<: *websocket-common
+    container_name: fanout-websocket-4
+    environment:
+      WS_ID: ws-4
+      USER_RANGE: "301-400"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-4
+
+  websocket-5:
+    <<: *websocket-common
+    container_name: fanout-websocket-5
+    environment:
+      WS_ID: ws-5
+      USER_RANGE: "401-500"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-5
+
+  websocket-6:
+    <<: *websocket-common
+    container_name: fanout-websocket-6
+    environment:
+      WS_ID: ws-6
+      USER_RANGE: "501-600"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-6
+
+  websocket-7:
+    <<: *websocket-common
+    container_name: fanout-websocket-7
+    environment:
+      WS_ID: ws-7
+      USER_RANGE: "601-700"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-7
+
+  websocket-8:
+    <<: *websocket-common
+    container_name: fanout-websocket-8
+    environment:
+      WS_ID: ws-8
+      USER_RANGE: "701-800"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-8
+
+  websocket-9:
+    <<: *websocket-common
+    container_name: fanout-websocket-9
+    environment:
+      WS_ID: ws-9
+      USER_RANGE: "801-900"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-9
+
+  websocket-10:
+    <<: *websocket-common
+    container_name: fanout-websocket-10
+    environment:
+      WS_ID: ws-10
+      USER_RANGE: "901-1000"
+    networks:
+      fanout-net:
+        aliases:
+          - ws-10
+
+  # -------------------------------------------------------------------------
+  # Observability
+  # -------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: fanout-prometheus
+    ports:
+      - "9090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      producer:
+        condition: service_healthy
+      socket-master-1:
+        condition: service_healthy
+      socket-master-2:
+        condition: service_healthy
+      websocket-1:
+        condition: service_healthy
+      websocket-2:
+        condition: service_healthy
+      websocket-3:
+        condition: service_healthy
+      websocket-4:
+        condition: service_healthy
+      websocket-5:
+        condition: service_healthy
+      websocket-6:
+        condition: service_healthy
+      websocket-7:
+        condition: service_healthy
+      websocket-8:
+        condition: service_healthy
+      websocket-9:
+        condition: service_healthy
+      websocket-10:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - fanout-net
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: fanout-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/provisioning/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - fanout-net
+
+networks:
+  fanout-net:
+    driver: bridge
