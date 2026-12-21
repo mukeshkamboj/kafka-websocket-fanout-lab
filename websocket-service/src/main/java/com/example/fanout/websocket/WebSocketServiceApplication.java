@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * Entry point of the simulated WebSocket service.
  *
  * <p>Ten containers of this application ({@code ws-1} ... {@code ws-10}) split
- * the user space into ranges of 100 users. The service does not open real
+ * the user space into ranges of 1,000 users. The service does not open real
  * WebSocket connections: it registers its subscription map with both masters and
  * exposes {@code POST /receive-update}, which stands in for a socket push.</p>
  */

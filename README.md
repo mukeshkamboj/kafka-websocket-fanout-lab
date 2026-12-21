@@ -7,9 +7,9 @@ WebSocket connection open to one of many gateway servers. Each user follows seve
 boards. When a board changes, everyone currently viewing that board should see the change
 instantly, without refreshing.
 
-In this lab: 1,000 users are spread across 10 gateways (100 users each), and each user
-follows 10 of 100 projects. Each gateway only knows the subscriptions of its own 100
-users.
+In this lab: 10,000 users are spread across 10 gateways (1,000 users each), and each
+user follows 20 of 200 projects. Each gateway only knows the subscriptions of its own
+1,000 users.
 
 ## The problem
 
@@ -59,7 +59,7 @@ outside the scope of this lab.
 ```
                           +---------------------------------------+
                           |              producer                 |
-                          |  random project 1..100, 50 msg/s      |
+                          |  random project 1..200, 200 msg/s     |
                           |  key = projectId (ordering)           |
                           |  metric: messages_produced_total      |
                           +------------------+--------------------+
@@ -96,7 +96,7 @@ outside the scope of this lab.
         v         v         v                        v         v         v
       ws-1      ws-2      ws-3      ...            ws-8      ws-9      ws-10
    (users    (users    (users                     (users    (users    (users
-   1-100)   101-200)  201-300)                   701-800)  801-900)  901-1000)
+   1-1000)  1001-2000) 2001-3000)              7001-8000) 8001-9000) 9001-10000)
         |         |         |                        |         |         |
         +---------+---------+------------------------+---------+---------+
                                          |
@@ -122,13 +122,13 @@ outside the scope of this lab.
 | `kafka` | 1 | Single-node KRaft broker, topic `project-updates` with **1 partition**. |
 | `redis` | 1 | Leader lock (`socket-master:leader`) and Pub/Sub channel (`mapping-updates`). |
 | `socket-master-1/2` | 2 | Leader election, routing table, Kafka consumption, HTTP fan-out. One active, one hot standby. |
-| `websocket-1..10` | 10 | Simulated gateways; each owns 100 users, registers subscriptions, counts received updates. |
+| `websocket-1..10` | 10 | Simulated gateways; each owns 1,000 users, registers subscriptions, counts received updates. |
 | `prometheus` | 1 | Scrapes all Spring services every 5 s. |
 | `grafana` | 1 | Pre-provisioned datasource and dashboard. |
 
 ### Data path
 
-1. Producer picks a random project id (`1..100`), builds
+1. Producer picks a random project id (`1..200`), builds
    `{projectId, eventId, timestamp, content}` and sends it with the project id as the
    Kafka record key.
 2. Only the **active** master runs the Kafka consumer. Both masters use the consumer
@@ -238,26 +238,27 @@ check exercised by the lab.
 
 ### Why produced and forwarded differ (fan-out)
 
-Every Kafka record is delivered to *every interested* gateway. With 1000 users and 10
-random project subscriptions per user there are 10,000 user/project subscriptions. Each
-gateway owns 100 users, so it covers:
+Every Kafka record is delivered to *every interested* gateway. With 10,000 users and 20
+random project subscriptions per user there are 200,000 user/project subscriptions. Each
+gateway owns 1,000 users, so it covers:
 
-- 1000 subscriptions spread over 100 projects → about 10 subscriptions per project, and
+- 20,000 subscriptions spread over 200 projects → about 100 subscriptions per project, and
 - every project is interesting to almost every gateway: the probability that none of a
-  gateway's 100 users follow a given project is `0.9^100 ≈ 0.0000266`.
+  gateway's 1,000 users follow a given project is `0.9^1000 ≈ 1.7 × 10^-46`
+  (essentially zero).
 
 Therefore a project update fans out to approximately **10 gateways**:
 
 ```
-produced rate       ≈  50 msg/s
-forwarded rate      ≈ 500 HTTP deliveries/s
-sum(received) rate  ≈ 500 msg/s
-per-gateway rate    ≈  50 msg/s
+produced rate       ≈  200 msg/s
+forwarded rate      ≈ 2,000 HTTP deliveries/s
+sum(received) rate  ≈ 2,000 msg/s
+per-gateway rate    ≈  200 msg/s
 ```
 
 `messages_dispatched_total` gives the per-record view: `produced == dispatched` when every
 project has at least one interested gateway (which is the case here, because the
-subscriptions cover all 100 projects). The brief's note that
+subscriptions cover all 200 projects). The brief's note that
 `produced == forwarded` would only hold for a **1:1** project-to-gateway mapping; with the
 required fan-out, `forwarded` is the HTTP delivery count and is about 10× `produced` while
 still matching `sum(received)` exactly.
@@ -320,7 +321,7 @@ Example response from the leader:
 
 ```json
 {"masterId":"master-1","leader":true,"consumerRunning":true,
- "registeredWebSocketServices":10,"projectBuckets":100}
+ "registeredWebSocketServices":10,"projectBuckets":200}
 ```
 
 Check gateway registration health and counters:
@@ -381,7 +382,7 @@ docker compose start socket-master-1
 
 It comes up with `leader: false`, and the WebSocket services' periodic re-registration
 (every 15 s) plus direct registrations repopulate its routing table. Verify with the
-`/status` endpoint: `registeredWebSocketServices: 10`, `projectBuckets: 100`.
+`/status` endpoint: `registeredWebSocketServices: 10`, `projectBuckets: 200`.
 
 ### Abrupt stop (optional, harder failure)
 
@@ -421,7 +422,7 @@ environment variables.
 | Variable | Service | Default | Description |
 |---|---|---|---|
 | `KAFKA_BOOTSTRAP_SERVERS` | producer, masters | `kafka:9092` | Kafka bootstrap servers. |
-| `PRODUCER_RATE_MS` | producer | `20` | Delay between generated messages (20 ms = 50/s). |
+| `PRODUCER_RATE_MS` | producer | `5` | Delay between generated messages (5 ms = 200/s). |
 | `MASTER_ID` | masters | `master-1` | Unique id written into the Redis lock and metrics. |
 | `REDIS_HOST` / `REDIS_PORT` | masters | `redis` / `6379` | Redis connection. |
 | `MASTER_ELECTION_INTERVAL_MS` | masters | `2000` | Election/renewal tick. |
@@ -429,7 +430,7 @@ environment variables.
 | `MASTER_ELECTION_INITIAL_DELAY_MS` | masters | `2000` | Delay before the first election tick. |
 | `MASTER_FORWARD_URL_TEMPLATE` | masters | `http://%s:8080/receive-update` | Fan-out URL, `%s` is the registered `wsId`. |
 | `WS_ID` | gateways | `ws-1` | Gateway id; also the network alias used by the master. |
-| `USER_RANGE` | gateways | `1-100` | Inclusive user range owned by this gateway. |
+| `USER_RANGE` | gateways | `1-1000` | Inclusive user range owned by this gateway. |
 | `MASTER_URLS` | gateways | `http://socket-master-1:8080,http://socket-master-2:8080` | Registration targets. |
 | `WS_REGISTRATION_INTERVAL_MS` | gateways | `15000` | Periodic re-registration (also heals a restarted master). |
 | `WS_REGISTRATION_INITIAL_DELAY_MS` | gateways | `2000` | Delay before the first registration attempt. |
@@ -443,7 +444,7 @@ Spring properties can also be overridden with standard environment variables, fo
 
 - **One partition is deliberate.** The active master must see the entire stream to build
   the global project → gateway routing decision. The topic therefore caps throughput at
-  one partition, which is fine for 50 msg/s and makes ordering trivial.
+  one partition, which is fine for 200 msg/s and makes ordering trivial.
 - **Key = projectId** keeps all events of a project ordered.
 - **Leader election is a compare-and-expire lock.** Acquisition uses
   `SET socket-master:leader <MASTER_ID> NX EX 5`; renewal and release are Lua scripts that
@@ -523,7 +524,7 @@ kafka-websocket-fanout-lab/
 │   └── src/main/
 │       ├── java/com/example/fanout/websocket/
 │       │   ├── WebSocketServiceApplication.java
-│       │   ├── plan/SubscriptionPlan.java      # user range -> 10 random projects each
+│       │   ├── plan/SubscriptionPlan.java      # user range -> 20 random projects each
 │       │   ├── registration/RegistrationClient.java
 │       │   ├── health/RegistrationHealthIndicator.java
 │       │   └── web/UpdateReceiverController.java # POST /receive-update + counter
@@ -577,8 +578,12 @@ possible. Kafka, Prometheus and Grafana add overhead.
 
 **Clean restart.**
 All Spring services are ephemeral; there are no named volumes for them. `docker compose
-down` removes the stack. Kafka and Redis data are also container-local, so the topic and
-leader lock start fresh.
+down` removes the containers and network, but it does **not** remove volumes created by
+the images or named volumes — those stay until you pass `-v`. For a completely clean
+slate run `docker compose down -v --remove-orphans`. Kafka and Redis data are also
+container-local, so the topic and leader lock start fresh. The Prometheus and Grafana
+config mounts are host bind mounts (files from this repo) and are never deleted by
+Docker.
 
 ---
 
@@ -607,14 +612,17 @@ docker compose exec kafka /opt/kafka/bin/kafka-topics.sh \
 docker compose exec redis redis-cli get socket-master:leader
 docker compose exec redis redis-cli pubsub numsub mapping-updates
 
-# Shut down and remove the stack
+# Shut down and remove containers + network (volumes are kept)
 docker compose down
+
+# Full cleanup: also remove this project's named/anonymous volumes
+docker compose down -v --remove-orphans
 ```
 
 ```text
-Expected steady state (approximate, with 50 msg/s and ~10 interested gateways per project):
-  producer panel            ~50 msg/s
-  forwarding panel         ~500 deliveries/s
-  per-gateway panels        ~50 msg/s each (sum ≈ forwarding rate)
+Expected steady state (approximate, with 200 msg/s and ~10 interested gateways per project):
+  producer panel            ~200 msg/s
+  forwarding panel         ~2,000 deliveries/s
+  per-gateway panels        ~200 msg/s each (sum ≈ forwarding rate)
   master_is_leader          one series at 1, the other at 0
 ```

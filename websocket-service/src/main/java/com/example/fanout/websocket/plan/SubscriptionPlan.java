@@ -18,9 +18,9 @@ import java.util.stream.LongStream;
 /**
  * Owns the simulated subscription plan of one WebSocket service.
  *
- * <p>At startup the configured user range is parsed (for example {@code 1-100})
+ * <p>At startup the configured user range is parsed (for example {@code 1-1000})
  * and every user is assigned {@value LabConstants#PROJECTS_PER_USER} distinct
- * random project ids from 1..100. The resulting map is what gets registered with
+ * random project ids from 1..200. The resulting map is what gets registered with
  * both socket masters and is never mutated afterwards.</p>
  */
 @Component
@@ -79,7 +79,7 @@ public class SubscriptionPlan {
 
     private static long[] parseRange(String range) {
         if (range == null || range.isBlank()) {
-            throw new IllegalArgumentException("ws.user-range must be set, e.g. 1-100");
+            throw new IllegalArgumentException("ws.user-range must be set, e.g. 1-1000");
         }
         String[] parts = range.split("-", -1);
         if (parts.length != 2) {

@@ -15,7 +15,7 @@ import java.util.Map;
  *                     hostname used by the master when forwarding updates
  *                     (for example {@code ws-1})
  * @param userRange    human readable description of the user range owned by the
- *                     service, for example {@code 1-100}
+ *                     service, for example {@code 1-1000}
  * @param userProjects every user served by this instance mapped to the project
  *                     ids they are interested in
  */

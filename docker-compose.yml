@@ -85,7 +85,7 @@ services:
     container_name: fanout-producer
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      PRODUCER_RATE_MS: "20"
+      PRODUCER_RATE_MS: "5"
     depends_on:
       kafka:
         condition: service_healthy
@@ -162,7 +162,7 @@ services:
     container_name: fanout-websocket-1
     environment:
       WS_ID: ws-1
-      USER_RANGE: "1-100"
+      USER_RANGE: "1-1000"
     networks:
       fanout-net:
         aliases:
@@ -173,7 +173,7 @@ services:
     container_name: fanout-websocket-2
     environment:
       WS_ID: ws-2
-      USER_RANGE: "101-200"
+      USER_RANGE: "1001-2000"
     networks:
       fanout-net:
         aliases:
@@ -184,7 +184,7 @@ services:
     container_name: fanout-websocket-3
     environment:
       WS_ID: ws-3
-      USER_RANGE: "201-300"
+      USER_RANGE: "2001-3000"
     networks:
       fanout-net:
         aliases:
@@ -195,7 +195,7 @@ services:
     container_name: fanout-websocket-4
     environment:
       WS_ID: ws-4
-      USER_RANGE: "301-400"
+      USER_RANGE: "3001-4000"
     networks:
       fanout-net:
         aliases:
@@ -206,7 +206,7 @@ services:
     container_name: fanout-websocket-5
     environment:
       WS_ID: ws-5
-      USER_RANGE: "401-500"
+      USER_RANGE: "4001-5000"
     networks:
       fanout-net:
         aliases:
@@ -217,7 +217,7 @@ services:
     container_name: fanout-websocket-6
     environment:
       WS_ID: ws-6
-      USER_RANGE: "501-600"
+      USER_RANGE: "5001-6000"
     networks:
       fanout-net:
         aliases:
@@ -228,7 +228,7 @@ services:
     container_name: fanout-websocket-7
     environment:
       WS_ID: ws-7
-      USER_RANGE: "601-700"
+      USER_RANGE: "6001-7000"
     networks:
       fanout-net:
         aliases:
@@ -239,7 +239,7 @@ services:
     container_name: fanout-websocket-8
     environment:
       WS_ID: ws-8
-      USER_RANGE: "701-800"
+      USER_RANGE: "7001-8000"
     networks:
       fanout-net:
         aliases:
@@ -250,7 +250,7 @@ services:
     container_name: fanout-websocket-9
     environment:
       WS_ID: ws-9
-      USER_RANGE: "801-900"
+      USER_RANGE: "8001-9000"
     networks:
       fanout-net:
         aliases:
@@ -261,7 +261,7 @@ services:
     container_name: fanout-websocket-10
     environment:
       WS_ID: ws-10
-      USER_RANGE: "901-1000"
+      USER_RANGE: "9001-10000"
     networks:
       fanout-net:
         aliases:

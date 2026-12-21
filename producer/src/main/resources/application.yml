@@ -14,9 +14,9 @@ spring:
         # Small batching window keeps latency low while still reducing syscalls.
         linger.ms: 5
 
-# One message every rate-ms milliseconds. 20 ms == 50 messages/second.
+# One message every rate-ms milliseconds. 5 ms == 200 messages/second.
 producer:
-  rate-ms: ${PRODUCER_RATE_MS:20}
+  rate-ms: ${PRODUCER_RATE_MS:5}
 
 management:
   endpoints:

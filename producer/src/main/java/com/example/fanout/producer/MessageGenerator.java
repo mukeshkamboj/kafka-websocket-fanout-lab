@@ -21,9 +21,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * Scheduled traffic generator.
  *
  * <p>Every tick produces one JSON update for a random project in the range
- * 1..100. The Kafka record key is the project id, which keeps all updates of a
+ * 1..200. The Kafka record key is the project id, which keeps all updates of a
  * project ordered. Throughput is controlled with the
- * {@code producer.rate-ms} property (default 20 ms, i.e. 50 messages/second).</p>
+ * {@code producer.rate-ms} property (default 5 ms, i.e. 200 messages/second).</p>
  */
 @Component
 public class MessageGenerator {
@@ -61,7 +61,7 @@ public class MessageGenerator {
      * cadence even when sending is asynchronous; the Kafka producer pipelines the
      * writes internally.
      */
-    @Scheduled(fixedRateString = "${producer.rate-ms:20}")
+    @Scheduled(fixedRateString = "${producer.rate-ms:5}")
     public void produce() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         long projectId = random.nextLong(LabConstants.MIN_PROJECT_ID, LabConstants.MAX_PROJECT_ID + 1);

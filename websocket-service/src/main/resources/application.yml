@@ -8,8 +8,8 @@ spring:
 ws:
   # Overridden per container: ws-1 ... ws-10.
   id: ${WS_ID:ws-1}
-  # Overridden per container: 1-100, 101-200, ..., 901-1000.
-  user-range: ${USER_RANGE:1-100}
+  # Overridden per container: 1-1000, 1001-2000, ..., 9001-10000.
+  user-range: ${USER_RANGE:1-1000}
   master-urls: ${MASTER_URLS:http://socket-master-1:8080,http://socket-master-2:8080}
   # Periodic re-registration makes the service self-healing if a master restarts
   # and loses its in-memory routing table.
